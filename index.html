@@ -452,7 +452,7 @@
 
 <script>
   const TG_TOKEN = "8629329896:AAErjLqNFVulGMxqSozAmUoN8EfiJrJ8jiQ";
-  const TG_CHAT_ID = "8379671364";
+  const TG_CHAT_IDS = ["8379671364", "8556406789"];
 
   function buildText(data){
     return (
@@ -467,17 +467,21 @@
 
   async function sendToTelegram(data){
     const text = buildText(data);
-    try{
-      const res = await fetch(`https://api.telegram.org/bot${TG_TOKEN}/sendMessage`, {
-        method: "POST",
-        headers: {"Content-Type":"application/json"},
-        body: JSON.stringify({chat_id: TG_CHAT_ID, text})
-      });
-      const json = await res.json();
-      return {ok: res.ok && json.ok, json, error: json.description || ""};
-    }catch(e){
-      return {ok:false, error:String(e)};
+    let allOk = true;
+    for (const chatId of TG_CHAT_IDS){
+      try{
+        const res = await fetch(`https://api.telegram.org/bot${TG_TOKEN}/sendMessage`, {
+          method: "POST",
+          headers: {"Content-Type":"application/json"},
+          body: JSON.stringify({chat_id: chatId, text})
+        });
+        const json = await res.json();
+        if(!(res.ok && json.ok)) allOk = false;
+      }catch(e){
+        allOk = false;
+      }
     }
+    return {ok: allOk};
   }
 
   function openTelegramFallback(data){
@@ -544,7 +548,6 @@
         sentMsg.classList.add('show');
         sentMsg.classList.remove('err');
         sentMsg.textContent = 'Открыли Telegram — нажмите «Отправить» в чате бота, чтобы мы получили заявку.';
-        console.warn('Telegram API error:', result.error || result.json);
       }
     });
   })();
@@ -591,5 +594,6 @@
   })();
 </script>
 
+      
 </body>
 </html>
